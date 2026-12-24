@@ -1,0 +1,138 @@
+@page "/orders"
+@inject OrdersClient Client
+@inject ISnackbar Snackbar
+@inject IDialogService Dialog
+
+<PageTitle>ออเดอร์</PageTitle>
+<SectionContent SectionName="page-title">ออเดอร์</SectionContent>
+
+<MudPaper Elevation="0" Class="pa-5">
+    <div class="d-flex flex-wrap align-center justify-space-between gap-3 mb-4">
+        <MudChipSet T="string" @bind-SelectedValue="statusFilter" SelectionMode="SelectionMode.SingleSelection" Class="status-filter">
+            <MudChip Value="AllStatuses" Variant="Variant.Text">ทั้งหมด @orders.Count</MudChip>
+            @foreach (var status in OrderStatusInfo.All)
+            {
+                <MudChip @key="status.Key" Value="status.Key" Variant="Variant.Text">
+                    @status.Label @orders.Count(o => o.Status == status.Key)
+                </MudChip>
+            }
+        </MudChipSet>
+
+        <MudTextField @bind-Value="search"
+                      Immediate="true"
+                      Clearable="true"
+                      Placeholder="ค้นหาลูกค้าหรือหมายเหตุ"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Outlined.Search"
+                      aria-label="ค้นหาลูกค้าหรือหมายเหตุ"
+                      Class="search-box" />
+    </div>
+
+    <MudTable Items="VisibleOrders" Loading="isBusy" Hover="true" Elevation="0">
+        <HeaderContent>
+            <MudTh>ลูกค้า</MudTh>
+            <MudTh>สถานะ</MudTh>
+            <MudTh Class="cell-number">ยอดรวม (บาท)</MudTh>
+            <MudTh>หมายเหตุ</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate Context="order">
+            <MudTd DataLabel="ลูกค้า">@order.CustomerName</MudTd>
+            <MudTd DataLabel="สถานะ"><StatusBadge Status="@order.Status" /></MudTd>
+            <MudTd DataLabel="ยอดรวม (บาท)" Class="cell-number">@order.Total.ToString("N2")</MudTd>
+            <MudTd DataLabel="หมายเหตุ">@order.Note</MudTd>
+            <MudTd Class="cell-action">
+                @if (order.Status == "Pending")
+                {
+                    <MudButton Size="Size.Small"
+                               Color="Color.Error"
+                               Variant="Variant.Text"
+                               Disabled="isBusy"
+                               OnClick="() => CancelAsync(order)">
+                        ยกเลิก
+                    </MudButton>
+                }
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="py-6">@EmptyText</MudText>
+        </NoRecordsContent>
+        <LoadingContent>
+            <MudText Class="py-6">กำลังโหลด...</MudText>
+        </LoadingContent>
+    </MudTable>
+</MudPaper>
+
+@code {
+    private const string AllStatuses = "All";
+
+    private List<OrderSummary> orders = [];
+    private bool isBusy = true;
+    private bool loadFailed;
+    private string? statusFilter = AllStatuses;
+    private string? search;
+
+    private IEnumerable<OrderSummary> VisibleOrders => orders
+        .Where(o => statusFilter is null or AllStatuses || o.Status == statusFilter)
+        .Where(o => string.IsNullOrWhiteSpace(search)
+            || o.CustomerName.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)
+            || (o.Note?.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) ?? false));
+
+    private string EmptyText =>
+        loadFailed ? "โหลดข้อมูลไม่ได้"
+        : orders.Count == 0 ? "ยังไม่มีออเดอร์"
+        : "ไม่พบออเดอร์ที่ตรงกับเงื่อนไข";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            orders = await Client.GetOrdersAsync();
+        }
+        catch (HttpRequestException)
+        {
+            loadFailed = true;
+            Snackbar.Add("ติดต่อ API ไม่ได้ ตรวจว่า OrderFlow.Api รันอยู่หรือเปล่า", Severity.Error);
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private async Task CancelAsync(OrderSummary order)
+    {
+        var confirmed = await Dialog.ShowMessageBoxAsync(
+            "ยกเลิกออเดอร์",
+            $"ยกเลิกออเดอร์ของ {order.CustomerName} ใช่ไหม ยกเลิกแล้วย้อนกลับไม่ได้",
+            yesText: "ยกเลิกออเดอร์",
+            cancelText: "ไม่ใช่");
+
+        if (confirmed != true)
+            return;
+
+        isBusy = true;
+
+        try
+        {
+            var cancelled = await Client.CancelOrderAsync(order.Id);
+
+            if (cancelled)
+                Snackbar.Add("ยกเลิกออเดอร์แล้ว", Severity.Success);
+            else
+                Snackbar.Add("ออเดอร์นี้ยกเลิกไม่ได้แล้ว", Severity.Warning);
+
+            orders = await Client.GetOrdersAsync();
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add("ยกเลิกไม่สำเร็จ ลองใหม่อีกครั้ง", Severity.Error);
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+}

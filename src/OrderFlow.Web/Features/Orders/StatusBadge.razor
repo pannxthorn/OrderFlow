@@ -1,0 +1,9 @@
+<span class="status-badge">
+    <span class="status-dot" style="background:@Info.Color"></span>@Info.Label
+</span>
+
+@code {
+    [Parameter, EditorRequired] public string Status { get; set; } = "";
+
+    private OrderStatusInfo Info => OrderStatusInfo.Of(Status);
+}

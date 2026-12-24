@@ -1,0 +1,223 @@
+@page "/"
+@using OrderFlow.Web.Features.Orders
+@inject OrdersClient Client
+
+<PageTitle>ภาพรวม</PageTitle>
+<SectionContent SectionName="page-title">ภาพรวม</SectionContent>
+
+@if (isLoading)
+{
+    <MudText>กำลังโหลด...</MudText>
+}
+else if (loadFailed)
+{
+    <MudPaper Elevation="0" Class="pa-5">
+        <MudText Typo="Typo.h6" HtmlTag="h2">โหลดข้อมูลไม่ได้</MudText>
+        <MudText Class="mb-4">ตรวจว่า OrderFlow.Api รันอยู่หรือเปล่า</MudText>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="LoadAsync">ลองใหม่</MudButton>
+    </MudPaper>
+}
+else
+{
+    <div class="dashboard">
+        <MudPaper Elevation="0" Class="pa-5">
+            <MudText Typo="Typo.h6" HtmlTag="h2">ยอดตามลูกค้า</MudText>
+            <p class="hint">5 อันดับแรก หน่วยเป็นบาท ไม่นับออเดอร์ที่ยกเลิก</p>
+
+            @if (topCustomers.Count == 0)
+            {
+                <p class="hint">ยังไม่มียอดขาย</p>
+            }
+            <ul class="bars">
+                @foreach (var customer in topCustomers)
+                {
+                    <li title="@customer.Name: @customer.Total.ToString("N2") บาท จาก @customer.Orders ออเดอร์">
+                        <span class="bar-name">@customer.Name</span>
+                        <span class="bar-track"><span class="bar" style="width:@Percent(customer.Total, topCustomers[0].Total)%"></span></span>
+                        <span class="bar-value">@customer.Total.ToString("N0")</span>
+                    </li>
+                }
+            </ul>
+        </MudPaper>
+
+        <div class="tiles">
+            <MudPaper Elevation="0" Class="pa-5">
+                <p class="tile-label">ออเดอร์ทั้งหมด</p>
+                <p class="tile-value">@orders.Count.ToString("N0")</p>
+                <p class="hint">ยกเลิกไป @CountOf("Cancelled")</p>
+            </MudPaper>
+            <MudPaper Elevation="0" Class="pa-5">
+                <p class="tile-label">รอยืนยัน</p>
+                <p class="tile-value">@pending.Count.ToString("N0")</p>
+                <p class="hint">รวม @pending.Sum(o => o.Total).ToString("N0") บาท</p>
+            </MudPaper>
+            <MudPaper Elevation="0" Class="pa-5">
+                <p class="tile-label">ยอดรวม (บาท)</p>
+                <p class="tile-value">@activeTotal.ToString("N0")</p>
+                <p class="hint">ไม่นับที่ยกเลิก</p>
+            </MudPaper>
+            <MudPaper Elevation="0" Class="pa-5">
+                <p class="tile-label">เฉลี่ยต่อออเดอร์ (บาท)</p>
+                <p class="tile-value">@averageTotal.ToString("N0")</p>
+                <p class="hint">ไม่นับที่ยกเลิก</p>
+            </MudPaper>
+        </div>
+    </div>
+
+    <div class="dashboard dashboard-bottom">
+        <MudPaper Elevation="0" Class="pa-5">
+            <MudText Typo="Typo.h6" HtmlTag="h2">สัดส่วนสถานะ</MudText>
+
+            <div class="donut">
+                <svg viewBox="0 0 200 200" role="img" aria-label="สัดส่วนสถานะของออเดอร์ทั้งหมด @orders.Count รายการ">
+                    <circle cx="100" cy="100" r="78" class="donut-empty" />
+                    @foreach (var slice in slices)
+                    {
+                        <circle cx="100" cy="100" r="78" pathLength="100" class="donut-slice"
+                                stroke="@slice.Status.Color"
+                                stroke-dasharray="@slice.Dash"
+                                stroke-dashoffset="@slice.Offset">
+                            <title>@slice.Status.Label @slice.Count ออเดอร์</title>
+                        </circle>
+                    }
+                </svg>
+                <div class="donut-center">
+                    <span class="tile-value">@orders.Count.ToString("N0")</span>
+                    <span class="hint">ออเดอร์</span>
+                </div>
+            </div>
+
+            <ul class="legend">
+                @foreach (var status in OrderStatusInfo.All)
+                {
+                    <li style="border-color:@status.Color">
+                        <span class="hint">@status.Label</span>
+                        <strong>@CountOf(status.Key)</strong>
+                    </li>
+                }
+            </ul>
+        </MudPaper>
+
+        <MudPaper Elevation="0" Class="pa-5">
+            <div class="d-flex align-center justify-space-between mb-2">
+                <MudText Typo="Typo.h6" HtmlTag="h2">ออเดอร์ที่รอยืนยัน</MudText>
+                <MudButton Href="orders" Variant="Variant.Text" Color="Color.Primary">ดูออเดอร์ทั้งหมด</MudButton>
+            </div>
+
+            @if (pending.Count == 0)
+            {
+                <p class="hint">ไม่มีออเดอร์ค้าง</p>
+            }
+            else
+            {
+                <MudSimpleTable Elevation="0" Hover="true">
+                    <thead>
+                        <tr><th>ลูกค้า</th><th>หมายเหตุ</th><th class="cell-number">ยอดรวม (บาท)</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var order in pending.Take(6))
+                        {
+                            <tr>
+                                <td>@order.CustomerName</td>
+                                <td>@order.Note</td>
+                                <td class="cell-number">@order.Total.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+                @if (pending.Count > 6)
+                {
+                    <p class="hint mt-3">แสดง 6 รายการที่ยอดสูงสุด จาก @pending.Count รายการ</p>
+                }
+            }
+        </MudPaper>
+    </div>
+}
+
+@code {
+    private sealed record CustomerTotal(string Name, decimal Total, int Orders);
+    private sealed record Slice(OrderStatusInfo Status, int Count, string Dash, string Offset);
+
+    private bool isLoading = true;
+    private bool loadFailed;
+
+    private List<OrderSummary> orders = [];
+    private List<OrderSummary> pending = [];
+    private List<CustomerTotal> topCustomers = [];
+    private List<Slice> slices = [];
+    private decimal activeTotal;
+    private decimal averageTotal;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        isLoading = true;
+        loadFailed = false;
+
+        try
+        {
+            orders = await Client.GetOrdersAsync();
+            Summarize();
+        }
+        catch (HttpRequestException)
+        {
+            loadFailed = true;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    // คำนวณครั้งเดียวหลังโหลด ไม่ต้องคำนวณใหม่ทุกครั้งที่วาดหน้าจอ
+    private void Summarize()
+    {
+        var active = orders.Where(o => o.Status != "Cancelled").ToList();
+
+        activeTotal = active.Sum(o => o.Total);
+        averageTotal = active.Count == 0 ? 0 : activeTotal / active.Count;
+
+        pending = orders.Where(o => o.Status == "Pending").OrderByDescending(o => o.Total).ToList();
+
+        topCustomers = active
+            .GroupBy(o => o.CustomerName)
+            .Select(g => new CustomerTotal(g.Key, g.Sum(o => o.Total), g.Count()))
+            .OrderByDescending(c => c.Total)
+            .Take(5)
+            .ToList();
+
+        slices = BuildSlices();
+    }
+
+    // วงกลมยาว 100 หน่วย แต่ละสถานะได้ความยาวตามเปอร์เซ็นต์ของตัวเอง
+    private List<Slice> BuildSlices()
+    {
+        var result = new List<Slice>();
+        var start = 0m;
+
+        foreach (var status in OrderStatusInfo.All)
+        {
+            var count = CountOf(status.Key);
+            if (count == 0)
+                continue;
+
+            var length = 100m * count / orders.Count;
+            var gap = count == orders.Count ? 0m : 0.6m;
+            var visible = Math.Max(length - gap, 0.4m);
+
+            result.Add(new Slice(status, count, $"{Css(visible)} {Css(100 - visible)}", Css(-start)));
+            start += length;
+        }
+
+        return result;
+    }
+
+    private int CountOf(string status) => orders.Count(o => o.Status == status);
+
+    private static string Percent(decimal value, decimal max) => Css(max == 0 ? 0 : 100 * value / max);
+
+    // CSS ต้องใช้จุดทศนิยมเสมอ ไม่ว่าเครื่องตั้งภาษาอะไร
+    private static string Css(decimal value) =>
+        value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}

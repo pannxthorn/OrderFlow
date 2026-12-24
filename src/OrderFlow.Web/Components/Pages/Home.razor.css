@@ -1,0 +1,136 @@
+.dashboard {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 16px;
+}
+
+.dashboard-bottom {
+    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+    margin-top: 16px;
+}
+
+.tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.hint,
+.tile-label {
+    color: var(--mud-palette-text-secondary);
+    font-size: 0.875rem;
+}
+
+.tile-value {
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.bars {
+    display: grid;
+    gap: 14px;
+    margin-top: 20px;
+}
+
+    .bars li {
+        display: grid;
+        grid-template-columns: minmax(0, 130px) minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 12px;
+    }
+
+.bar-name {
+    overflow-wrap: anywhere;
+}
+
+.bar-track {
+    display: block;
+    border-left: 1px solid var(--mud-palette-lines-default);
+}
+
+.bar {
+    display: block;
+    height: 20px;
+    min-width: 2px;
+    border-radius: 0 4px 4px 0;
+    background: #6F6BE8;
+}
+
+.bars li:hover .bar {
+    background: #5551C9;
+}
+
+.bar-value {
+    min-width: 64px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.donut {
+    position: relative;
+    width: 200px;
+    margin: 20px auto;
+}
+
+    .donut svg {
+        display: block;
+        transform: rotate(-90deg);
+    }
+
+.donut-empty,
+.donut-slice {
+    fill: none;
+    stroke-width: 34;
+}
+
+.donut-empty {
+    stroke: var(--mud-palette-lines-default);
+}
+
+.donut-slice {
+    pointer-events: stroke;
+}
+
+.donut:has(.donut-slice) .donut-empty {
+    stroke: none;
+}
+
+.donut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+    .donut-center .tile-value {
+        line-height: 1.1;
+    }
+
+.legend {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+    .legend li {
+        display: flex;
+        flex-direction: column;
+        padding-left: 10px;
+        border-left: 3px solid;
+    }
+
+@media (max-width: 1099.98px) {
+    .dashboard {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (min-width: 700px) and (max-width: 1099.98px) {
+    .dashboard-bottom {
+        grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+    }
+}

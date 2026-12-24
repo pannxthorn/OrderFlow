@@ -1,11 +1,13 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
-VisualStudioVersion = 18.13.12514.329 stable
+VisualStudioVersion = 18.13.12514.329
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OrderFlow.Api", "src\OrderFlow.Api\OrderFlow.Api.csproj", "{8314437A-6913-4ED5-A001-C3510BC6C8C6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OrderFlow.Web", "src\OrderFlow.Web\OrderFlow.Web.csproj", "{380E221C-67E0-4C8B-9AC7-D801A77F0CEA}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -17,12 +19,17 @@ Global
 		{8314437A-6913-4ED5-A001-C3510BC6C8C6}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8314437A-6913-4ED5-A001-C3510BC6C8C6}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{8314437A-6913-4ED5-A001-C3510BC6C8C6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{380E221C-67E0-4C8B-9AC7-D801A77F0CEA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{380E221C-67E0-4C8B-9AC7-D801A77F0CEA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{380E221C-67E0-4C8B-9AC7-D801A77F0CEA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{380E221C-67E0-4C8B-9AC7-D801A77F0CEA}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{8314437A-6913-4ED5-A001-C3510BC6C8C6} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{380E221C-67E0-4C8B-9AC7-D801A77F0CEA} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {73C549AD-DD2D-455E-B76C-C8136438ED54}
