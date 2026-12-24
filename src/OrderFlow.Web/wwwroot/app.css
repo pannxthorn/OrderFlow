@@ -65,6 +65,11 @@ h1:focus {
     color: #37348F;
 }
 
+/* MudBlazor ตั้งความสูงป้ายพอดีอักษรอังกฤษ วรรณยุกต์ไทยชั้นบนจึงถูกตัด ให้ล้นแนวตั้งได้ */
+.mud-input-control .mud-input-label.mud-input-label-inputcontrol {
+    overflow: clip visible;
+}
+
 .search-box {
     flex: 0 1 300px;
 }

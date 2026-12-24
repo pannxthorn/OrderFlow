@@ -1,0 +1,200 @@
+@page "/orders/new"
+@inject OrdersClient Client
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+<PageTitle>สร้างออเดอร์</PageTitle>
+<SectionContent SectionName="page-title">สร้างออเดอร์</SectionContent>
+
+<MudPaper Elevation="0" Class="pa-5 mb-4">
+    <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-4">ลูกค้า</MudText>
+
+    <div class="customer-fields">
+        <MudTextField Label="ชื่อลูกค้า"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      @bind-Value="customerName"
+                      @bind-Value:after="@(() => ClearError("CustomerName"))"
+                      Error="@HasError("CustomerName")"
+                      ErrorText="@ErrorOf("CustomerName")" />
+
+        <MudTextField Label="หมายเหตุ (ไม่บังคับ)"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      @bind-Value="note"
+                      @bind-Value:after="@(() => ClearError("Note"))"
+                      Error="@HasError("Note")"
+                      ErrorText="@ErrorOf("Note")" />
+    </div>
+</MudPaper>
+
+<MudPaper Elevation="0" Class="pa-5">
+    <MudText Typo="Typo.h6" HtmlTag="h2" Class="mb-4">สินค้า</MudText>
+
+    @for (var i = 0; i < items.Count; i++)
+    {
+        var item = items[i];
+        // ชื่อช่องต้องตรงกับที่ API ส่งกลับมา เช่น Items[0].Quantity
+        var row = $"Items[{i}]";
+
+        <div class="item-row" @key="item">
+            <div class="item-product">
+                <MudTextField Label="ชื่อสินค้า"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              @bind-Value="item.ProductName"
+                              @bind-Value:after="@(() => ClearError($"{row}.ProductName"))"
+                              Error="@HasError($"{row}.ProductName")"
+                              ErrorText="@ErrorOf($"{row}.ProductName")" />
+            </div>
+            <MudNumericField Label="จำนวน"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense"
+                             Immediate="true"
+                             HideSpinButtons="true"
+                             @bind-Value="item.Quantity"
+                             @bind-Value:after="@(() => ClearError($"{row}.Quantity"))"
+                             Error="@HasError($"{row}.Quantity")"
+                             ErrorText="@ErrorOf($"{row}.Quantity")" />
+            <MudNumericField Label="ราคาต่อชิ้น"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense"
+                             Immediate="true"
+                             HideSpinButtons="true"
+                             @bind-Value="item.UnitPrice"
+                             @bind-Value:after="@(() => ClearError($"{row}.UnitPrice"))"
+                             Error="@HasError($"{row}.UnitPrice")"
+                             ErrorText="@ErrorOf($"{row}.UnitPrice")" />
+            <div class="item-total">
+                <span class="item-total-label">รวม</span>
+                @item.Total.ToString("N2")
+            </div>
+            <MudIconButton Icon="@Icons.Material.Outlined.Delete"
+                           Disabled="items.Count == 1"
+                           aria-label="@($"ลบสินค้ารายการที่ {i + 1}")"
+                           OnClick="() => RemoveItem(item)" />
+        </div>
+    }
+
+    <MudButton Variant="Variant.Text"
+               Color="Color.Primary"
+               StartIcon="@Icons.Material.Outlined.Add"
+               OnClick="AddItem">
+        เพิ่มสินค้า
+    </MudButton>
+
+    <div class="order-footer">
+        <div>
+            <span class="order-total-label">ยอดรวม @items.Count รายการ (บาท)</span>
+            <span class="order-total">@items.Sum(x => x.Total).ToString("N2")</span>
+        </div>
+        <div class="order-actions">
+            <MudButton Href="orders" Variant="Variant.Text">กลับหน้าออเดอร์</MudButton>
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       DropShadow="false"
+                       Disabled="isSaving"
+                       OnClick="SaveAsync">
+                @(isSaving ? "กำลังสร้าง..." : "สร้างออเดอร์")
+            </MudButton>
+        </div>
+    </div>
+</MudPaper>
+
+@code {
+    // ช่องกรอก 1 แถว ใช้ class ไม่ใช่ record เพราะค่าถูกแก้ตามที่พิมพ์
+    private sealed class ItemRow
+    {
+        public string ProductName { get; set; } = "";
+        public int? Quantity { get; set; } = 1;
+
+        // ฐานข้อมูลเก็บทศนิยม 2 ตำแหน่ง ปัดตั้งแต่ตรงนี้ ยอดบนหน้าจอจะได้ตรงกับที่บันทึก
+        public decimal? UnitPrice
+        {
+            get;
+            set => field = value is null ? null : Math.Round(value.Value, 2, MidpointRounding.AwayFromZero);
+        }
+
+        public decimal Total => (Quantity ?? 0) * (UnitPrice ?? 0);
+    }
+
+    private string customerName = "";
+    private string? note;
+    private readonly List<ItemRow> items = [new()];
+
+    private IDictionary<string, string[]> errors = new Dictionary<string, string[]>();
+    private bool isSaving;
+
+    private bool HasError(string field) => errors.ContainsKey(field);
+    private string? ErrorOf(string field) => errors.TryGetValue(field, out var messages) ? messages[0] : null;
+    private void ClearError(string field) => errors.Remove(field);
+
+    private void AddItem() => items.Add(new());
+
+    private void RemoveItem(ItemRow item)
+    {
+        items.Remove(item);
+
+        // ลบแล้วลำดับแถวเลื่อน ข้อความเดิมจะไปอยู่ผิดแถว จึงล้างของสินค้าทั้งหมด
+        foreach (var field in errors.Keys.Where(k => k.StartsWith("Items")).ToList())
+            errors.Remove(field);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (isSaving)
+            return;
+
+        errors = FindBlankFields();
+
+        if (errors.Count > 0)
+            return;
+
+        isSaving = true;
+
+        try
+        {
+            errors = await Client.CreateOrderAsync(new NewOrder(
+                customerName,
+                items.Select(x => new NewOrderItem(x.ProductName, x.Quantity ?? 0, x.UnitPrice ?? 0)).ToList(),
+                string.IsNullOrWhiteSpace(note) ? null : note));
+
+            if (errors.Count == 0)
+            {
+                Snackbar.Add("สร้างออเดอร์แล้ว", Severity.Success);
+                Navigation.NavigateTo("orders");
+            }
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add("สร้างออเดอร์ไม่สำเร็จ ข้อมูลที่กรอกยังอยู่ ลองใหม่อีกครั้ง", Severity.Error);
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    // เช็กแค่ช่องว่างก่อนส่ง กฎที่เหลือให้ API เป็นคนตัดสิน จะได้ไม่ต้องเขียนกฎซ้ำสองที่
+    private Dictionary<string, string[]> FindBlankFields()
+    {
+        var blanks = new Dictionary<string, string[]>();
+
+        if (string.IsNullOrWhiteSpace(customerName))
+            blanks["CustomerName"] = ["กรุณาระบุชื่อลูกค้า"];
+
+        for (var i = 0; i < items.Count; i++)
+        {
+            if (string.IsNullOrWhiteSpace(items[i].ProductName))
+                blanks[$"Items[{i}].ProductName"] = ["กรุณาระบุชื่อสินค้า"];
+
+            if (items[i].Quantity is null)
+                blanks[$"Items[{i}].Quantity"] = ["กรุณาระบุจำนวน"];
+
+            if (items[i].UnitPrice is null)
+                blanks[$"Items[{i}].UnitPrice"] = ["กรุณาระบุราคา"];
+        }
+
+        return blanks;
+    }
+}

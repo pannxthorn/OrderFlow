@@ -28,6 +28,14 @@
                       AdornmentIcon="@Icons.Material.Outlined.Search"
                       aria-label="ค้นหาลูกค้าหรือหมายเหตุ"
                       Class="search-box" />
+
+        <MudButton Href="orders/new"
+                   Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   DropShadow="false"
+                   StartIcon="@Icons.Material.Outlined.Add">
+            สร้างออเดอร์
+        </MudButton>
     </div>
 
     <MudTable Items="VisibleOrders" Loading="isBusy" Hover="true" Elevation="0">
