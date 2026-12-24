@@ -14,7 +14,7 @@ public static class CancelOrder
     {
         public async Task<Result> Handle(Command command, CancellationToken ct)
         {
-            var order = await db.Orders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == command.Id, ct);
+            var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == command.Id, ct);
 
             if (order is null)
                 return Result.NotFound;
@@ -22,7 +22,7 @@ public static class CancelOrder
             if (!order.Cancel())
                 return Result.NotAllowed;
 
-            db.Orders.Update(order);
+            await db.SaveChangesAsync(ct);
             return Result.Success;
         }
     }

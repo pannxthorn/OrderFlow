@@ -25,10 +25,10 @@ public class Order
 
     public bool Cancel()
     {
-        if (Status is OrderStatus.Confirmed or OrderStatus.Shipped)   // 1) สถานะไหนที่ห้ามยกเลิก
+        if (Status is OrderStatus.Confirmed or OrderStatus.Shipped or OrderStatus.Cancelled)
             return false;
 
-        Status = OrderStatus.Cancelled;                // 2) เปลี่ยนเป็นอะไร
+        Status = OrderStatus.Cancelled;
         return true;
     }
 }
