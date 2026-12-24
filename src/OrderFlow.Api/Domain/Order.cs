@@ -12,6 +12,8 @@ public class Order
     public decimal Total => Items.Sum(i => i.Quantity * i.UnitPrice);
     public string? Note { get; private set; }
 
+    public DateTime? ConfirmationSentAt { get; private set; }
+    public DateTime CreatedAt { get; private set; }
     private Order() { }
 
     public static Order Create(string customerName, IEnumerable<OrderItem> items, string? note = null) => new()
@@ -20,8 +22,21 @@ public class Order
         CustomerName = customerName,
         Status = OrderStatus.Pending,
         Items = items.ToList(),
-        Note = note
+        Note = note,
+        CreatedAt = DateTime.UtcNow
     };
+
+    public void MarkConfirmationSent() => ConfirmationSentAt = DateTime.UtcNow;
+
+    public bool Confirm()
+    {
+        if (Status is not OrderStatus.Pending)
+            return false;
+
+        Status = OrderStatus.Confirmed;
+        return true;
+    }
+
 
     public bool Cancel()
     {

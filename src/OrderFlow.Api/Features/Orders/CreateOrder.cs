@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using Hangfire;
 using OrderFlow.Api.Common;
 using OrderFlow.Api.Domain;
 using OrderFlow.Api.Infrastructure;
@@ -38,7 +39,7 @@ public static class CreateOrder
         }
     }
 
-    public sealed class Handler(AppDbContext db) : ICommandHandler<Command, Response>
+    public sealed class Handler(AppDbContext db, IBackgroundJobClient jobs) : ICommandHandler<Command, Response>
     {
         public async Task<Response> Handle(Command command, CancellationToken ct)
         {
@@ -48,6 +49,9 @@ public static class CreateOrder
 
             db.Orders.Add(order);
             await db.SaveChangesAsync(ct);
+
+            jobs.Enqueue<SendOrderConfirmation.Job>(job => job.Run(order.Id));
+            jobs.Schedule<AutoCancelOrder.Job>(job => job.Run(order.Id), AutoCancelOrder.Delay);
 
             return new Response(order.Id);
         }
