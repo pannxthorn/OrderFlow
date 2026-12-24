@@ -10,19 +10,19 @@ public static class CancelOrder
 
     public enum Result { Success, NotFound, NotAllowed }
 
-    public sealed class Handler(AppDbContext db) : ICommandHandler<Command, Result>   // 3)
+    public sealed class Handler(AppDbContext db) : ICommandHandler<Command, Result>
     {
         public async Task<Result> Handle(Command command, CancellationToken ct)
         {
-            var order = await db.Orders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == command.Id, ct);   // 4) หาออเดอร์ตาม id
+            var order = await db.Orders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == command.Id, ct);
 
             if (order is null)
-                return Result.NotFound;          // 5)
+                return Result.NotFound;
 
             if (!order.Cancel())
-                return Result.NotAllowed;          // 6)
+                return Result.NotAllowed;
 
-            db.Orders.Update(order);                     // 7) บันทึกลงฐานข้อมูล
+            db.Orders.Update(order);
             return Result.Success;
         }
     }

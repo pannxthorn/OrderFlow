@@ -6,7 +6,6 @@ namespace OrderFlow.Api.Features.Orders;
 
 public static class GetOrderById
 {
-    // 1) ต้องรู้อะไรถึงจะหาออเดอร์เจอ
     public sealed record Query(Guid Id);
 
     public sealed record Response(
@@ -14,14 +13,13 @@ public static class GetOrderById
 
     public sealed record ItemResponse(string ProductName, int Quantity, decimal UnitPrice);
 
-    // 2) เป็น Command หรือ Query
     public sealed class Handler(AppDbContext db) : IQueryHandler<Query, Response?>
     {
         public async Task<Response?> Handle(Query query, CancellationToken ct)
         {
             var order = await db.Orders.AsNoTracking()
                                        .Include(o => o.Items)
-                                       .FirstOrDefaultAsync(o => o.Id == query.Id, ct);   // 3) เงื่อนไขการหา
+                                       .FirstOrDefaultAsync(o => o.Id == query.Id, ct);
 
             if (order is null)
                 return null;
@@ -36,11 +34,11 @@ public static class GetOrderById
                     i.ProductName,
                     i.Quantity,
                     i.UnitPrice
-                )).ToList());   // 4) แปลงเป็น ItemResponse
+                )).ToList());
         }
     }
 
-    public sealed class Endpoint : IEndpoint   // 5) ถ้าลืมตัวนี้จะได้ 404 ทุกครั้ง
+    public sealed class Endpoint : IEndpoint
     {
         public void MapEndpoint(IEndpointRouteBuilder app) =>
             app.MapGet("/api/orders/{id:guid}", async (
@@ -50,7 +48,7 @@ public static class GetOrderById
             {
                 var order = await handler.Handle(new Query(id), ct);
 
-                return order is null ? Results.NotFound() : Results.Ok(order);   // 6) ไม่เจอคืนอะไร เจอคืนอะไร
+                return order is null ? Results.NotFound() : Results.Ok(order);
             })
                 .WithTags("Orders");
     }
